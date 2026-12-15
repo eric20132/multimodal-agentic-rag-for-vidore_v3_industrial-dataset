@@ -10,4 +10,5 @@ dependencies = [
     "pillow>=13.0.0",
     "pyarrow>=26.0.1",
     "pymupdf>=2.2",
+    "rank-bm25>=0.2.2",
 ]
