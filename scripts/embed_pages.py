@@ -29,17 +29,19 @@ def atomic_json(path: Path, content: dict) -> None:
 
 
 def open_store(output_dir: Path, metadata: list[dict], settings: dict,
-               dimension: int = DIMENSION) -> tuple[np.memmap, dict]:
+               dimension: int = DIMENSION, metadata_filename: str = "pages.jsonl") -> tuple[np.memmap, dict]:
     """Create or resume a store only when input identities and encoder settings match."""
     if not metadata:
         raise ValueError("No nonempty pages to encode")
     metadata_text = "".join(json.dumps(row, sort_keys=True) + "\n" for row in metadata)
     expected = {"settings": settings, "shape": [len(metadata), dimension],
                 "metadata_sha256": hashlib.sha256(metadata_text.encode()).hexdigest()}
+    if metadata_filename != "pages.jsonl":
+        expected["metadata_filename"] = metadata_filename
     output_dir.mkdir(parents=True, exist_ok=True)
     state_path = output_dir / "manifest.json"
     vector_path = output_dir / "embeddings.npy"
-    metadata_path = output_dir / "pages.jsonl"
+    metadata_path = output_dir / metadata_filename
     if state_path.exists():
         state = json.loads(state_path.read_text())
         if any(state.get(key) != value for key, value in expected.items()):

@@ -184,3 +184,159 @@ hash and the corpus document/page mapping. IDs are unique and cover exactly
 all nonempty source pages. The completed store passed the existing-store
 validation without re-encoding. `manifest.json` reports `status: complete` and
 `completed_rows: 5039`. Retrieval evaluation remains the next step.
+
+## Encode development questions and evaluate exact retrieval
+
+```bash
+uv run python scripts/benchmark_dense.py
+```
+
+`benchmark_dense.py` reuses the complete page index and cached model. It encodes
+only the frozen 226 English development questions, without reference answers or
+instruction prefixes. Query encoding matches the page model revision, inference
+dtype, software versions, CLS pooling, and normalization. Overlength questions
+raise an error rather than being truncated. The final evaluation questions are
+not encoded or searched.
+
+`search_dense.py` validates the complete page index and performs exact NumPy
+inner-product search over the normalized float32 page/query vectors (cosine
+similarity). Equal scores are ordered by corpus ID. Results retain the same
+page metadata and opening-text snippets as BM25. Native text hashes and page
+identities are checked, and the searchable page populations must match BM25.
+
+The runner calls the same `evaluate_queries()` and `score_ranking()` used by the
+BM25 benchmark. It searches once per question, retrieves 50 pages, and scores
+prefixes at K=1,5,10,20,50, with macro averages and linear nDCG gains. Qrels are
+used only by the scorer. Comparison requires the same split hash, question
+count, page count, and metric conventions.
+
+Outputs under `data/results/bge-m3/dev/` (replaced on rerun):
+
+- `query_embeddings.npy`: 226 normalized question vectors, each 1,024 dimensions.
+- `queries.jsonl`: vector-row/query-ID mapping, question hashes, token counts,
+  and query encoding / lookup times.
+- `rankings.jsonl`: each question's top-50 pages, scores, and source metadata.
+- `per_query_metrics.csv` and `summary.json`: per-question and average metrics.
+- `comparison_with_bm25.csv`: aggregate metrics and absolute BGE-M3 minus BM25 deltas.
+- `per_query_comparison.csv`: paired per-question metrics for failure analysis.
+
+Online search timing includes query encoding, device transfers, exact scoring,
+sorting, and snippets; model loading and offline document encoding are excluded.
+Encoding and lookup times are also reported separately. This is one sequential
+pass after a short warmup; the earlier BM25 run had no warmup, so these timings
+are descriptive rather than a controlled speed comparison. No retrieval
+parameters or fusion settings are tuned by this runner.
+
+### Initial development comparison (2026-12-16)
+
+All 226 Dev questions were encoded into finite, normalized float32 vectors of
+shape `(226, 1024)`. Question lengths were 10-49 tokens including special tokens;
+none were truncated. All 11,300 ranked page results were independently checked
+against exact cosine scoring, and all 1,130 metric rows were recomputed against
+Dev qrels. No final evaluation question was used.
+
+| K | BM25 Recall | BGE-M3 Recall | BM25 MRR | BGE-M3 MRR | BM25 nDCG | BGE-M3 nDCG |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 0.2566 | 0.1907 | 0.4513 | 0.3805 | 0.4270 | 0.3540 |
+| 5 | 0.4381 | 0.3948 | 0.5432 | 0.4805 | 0.4534 | 0.3886 |
+| 10 | 0.5172 | 0.4736 | 0.5532 | 0.4951 | 0.4739 | 0.4111 |
+| 20 | 0.5792 | 0.5559 | 0.5562 | 0.5020 | 0.4946 | 0.4387 |
+| 50 | 0.6624 | 0.6729 | 0.5586 | 0.5052 | 0.5210 | 0.4722 |
+
+This full-page dense configuration underperforms BM25 at the primary cutoffs.
+Recall@10 decreases by 4.36 percentage points and nDCG@10 by 6.28 points.
+Recall@50 increases by 1.06 points. There are 57 zero-hit questions at K=10
+(BM25: 52), and 13 at K=50 (BM25: 24). For per-query Recall@10, 41 questions
+improve, 129 tie, and 56 worsen. These are descriptive Dev results, without
+statistical significance testing, not evidence about all embedding models or
+chunking configurations. The causes require failure analysis.
+
+The measured online search latency is P50 29.37 ms and P95 38.71 ms, including
+question encoding. Query encoding alone is P50 26.89 ms and P95 35.16 ms; lookup
+is P50 2.11 ms and P95 4.03 ms. The model loaded in about 9.59 seconds, excluded
+from online timing. BM25 timing used a different run/warmup protocol, so latency
+differences are not treated as a controlled performance comparison.
+
+## Token-window chunking ablation
+
+Keep the original native text, BGE-M3 revision, FP16 inference, CLS pooling,
+normalization, and frozen questions unchanged. The changed document representation
+uses a maximum input of 512 tokens including two special tokens: 510 content
+tokens, with 64 content tokens overlapping adjacent windows (stride 446).
+Windows never cross PDF page boundaries. No text cleanup or table reconstruction
+is applied. A final overlap-only window is not created.
+
+```bash
+uv run python scripts/embed_chunks.py
+uv run python scripts/benchmark_chunks.py
+```
+
+The encoder tokenizes each original page without truncation, then slices the
+original token IDs. It explicitly verifies the pinned model's BOS/content/EOS
+format and adds those two special tokens to each window. It does not decode
+token IDs into text and re-tokenize them. Character offsets reference raw page
+text and are used for preview snippets; token spans use zero-based, end-exclusive
+content-token positions.
+
+There are 9,857 chunks over 5,039 nonempty pages. The 2,740 single-window pages
+reuse their validated original page vector because the exact model input is
+unchanged. The 7,117 windows from longer pages require new encoding. Both vectors
+and chunk metadata are checkpointed every 100 rows. The same command resumes
+the last saved prefix if interrupted. The original page index remains intact.
+
+Chunk outputs under `data/embeddings/bge-m3/native_chunks_512_64/`:
+
+- `embeddings.npy`: one normalized vector per chunk.
+- `chunks.jsonl`: row/chunk/page IDs, token and character spans, raw text hash,
+  and whether the original page vector was reused.
+- `manifest.json`: complete encoder settings and checkpoint state.
+
+Evaluation reuses the exact 226 question vectors from the full-page experiment,
+checking their IDs, text hashes, model revision, dtype, pooling, and split. Every
+chunk receives a cosine score, then each page receives its maximum chunk score.
+Only after this aggregation are the top 50 unique pages selected. This avoids
+the error of taking 50 chunks and then deduplicating into fewer than 50 pages.
+Each result includes the winning chunk ID and a source-text preview.
+
+Scores use the same qrels and metric function as both previous baselines.
+Outputs under `data/results/bge-m3-chunks-512-64/dev/` include `summary.json`,
+`rankings.jsonl`, `per_query_metrics.csv`, and `comparison.csv` (comparisons against
+both full-page BGE-M3 and BM25). Questions are not re-encoded, so reported timing
+covers lookup/aggregation only and must not be compared with earlier end-to-end
+search latency. The 57 final evaluation questions remain unused.
+
+Max aggregation can favor pages with more chunks because they have more chances
+to match. This is part of the recorded retrieval configuration, not proof that
+all smaller chunks are better. These initial window/overlap settings are an
+untuned Dev ablation, not a selected production configuration.
+
+### Initial chunking result (2026-12-16)
+
+All 9,857 chunk vectors are complete, finite, unit normalized, and 1,024
+dimensions. Every nonempty page's token windows cover its full content without
+gaps; all inputs include at most 512 tokens including specials. All 2,740 reused
+vectors are bit-identical to their original page vectors. The encoding/reuse
+loop took 948.89 seconds (15.81 minutes), excluding preparation, load, and warmup.
+The vector NPY file is 40,374,400 bytes (about 38.50 MiB).
+
+| Metric | BM25 | Whole-page BGE-M3 | Chunk BGE-M3 |
+|---|---:|---:|---:|
+| Recall@5 | 0.4381 | 0.3948 | 0.3992 |
+| Recall@10 | 0.5172 | 0.4736 | 0.4989 |
+| MRR@10 | 0.5532 | 0.4951 | 0.5343 |
+| nDCG@10 | 0.4739 | 0.4111 | 0.4423 |
+| Recall@20 | 0.5792 | 0.5559 | 0.5833 |
+| Recall@50 | 0.6624 | 0.6729 | 0.6878 |
+
+Chunking improves Recall@10 by 2.53 percentage points and nDCG@10 by 3.12
+points over whole-page dense retrieval. It still trails BM25 by 1.83 and 3.16
+points respectively. Recall@20 and Recall@50 exceed BM25 in this Dev run.
+Zero-hit questions at K=10 decrease from 57 (whole-page dense) to 52, equal
+to BM25. These observations are not statistical significance claims.
+
+All 226 rankings were independently recomputed using dictionary-based
+max-per-page aggregation, verifying 11,300 unique-per-query page results and
+all 1,130 metric rows. All 42 automated tests pass. The reported lookup-only
+latency is P50 1.99 ms / P95 2.33 ms; query encoding is cached and excluded, so
+this is not evidence of an end-to-end speed improvement. The 57 Eval queries
+remain unused. Keep both dense configurations for the later visual comparison.
