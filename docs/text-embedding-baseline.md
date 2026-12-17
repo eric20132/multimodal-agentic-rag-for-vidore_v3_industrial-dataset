@@ -133,3 +133,54 @@ Transformers reports unused `pooler.dense` weights because the probe explicitly
 disables the model's optional dense/tanh pooler. BGE-M3 dense encoding uses the
 raw final-layer CLS token followed by normalization, not that pooler. The probe
 has not yet generated a complete page index or measured retrieval quality.
+
+## Encode the full page corpus
+
+```bash
+uv run python scripts/embed_pages.py
+```
+
+This offline job reuses cached model weights and encodes every nonempty native
+text page with the same pinned model, CLS pooling, normalization, MPS FP16
+(or CPU FP32), SDPA, and batch size 1 as the probe. No page is truncated, no
+chunking is applied, and no query, answer, or qrels is read. The three probe
+pages are encoded again with the complete corpus for consistent bookkeeping.
+
+Outputs under `data/embeddings/bge-m3/native_pages/`:
+
+- `embeddings.npy`: float32 matrix with one normalized 1,024-dimensional vector
+  per nonempty page, stored using a NumPy memory-mapped file.
+- `pages.jsonl`: one metadata record per vector row, sorted by corpus ID. Includes
+  `vector_row`, source IDs, PDF filename, page index, and SHA-256 of the raw text.
+- `manifest.json`: settings, input-metadata fingerprint, completed row count,
+  cumulative encoding time, per-session measurements, and completion status.
+
+The corpus has 5,039 nonempty pages. The 205 empty-text pages remain in the
+extracted JSONL, and their exclusion does not remove them from evaluation qrels.
+Consumers must require manifest `status == "complete"` before using this index.
+
+Every 25 pages, vectors are flushed before the manifest checkpoint advances.
+Rerunning the same command resumes from the last saved contiguous prefix,
+recomputing the last uncommitted block (up to 25 rows) after interruption. Completed stores
+are validated and reused without loading the model. Changed input text, row
+mapping, model, software versions, or inference settings are rejected rather
+than mixed with existing vectors. To intentionally build a different index,
+use `--output-dir <new-directory>`; `--device cpu` selects CPU explicitly.
+
+Encoding time includes each session's page loop and checkpoint overhead, but
+excludes model loading and warmup. Process RSS and MPS readings have the same
+limitations as the probe. Full-corpus encoding does not measure retrieval quality.
+
+### Complete corpus verification (2026-12-16)
+
+The offline MPS FP16 run completed all 5,039 nonempty pages in one session.
+The encoding loop took 2,789.19 seconds (46.49 minutes), excluding model loading
+and warmup. The vector matrix is `(5039, 1024)` float32; its NPY file is
+20,639,872 bytes (about 19.68 MiB). The 205 empty-text pages were excluded.
+
+Every vector is finite and unit normalized (maximum norm deviation about
+1.19e-7). Every metadata row was checked against the original extracted text
+hash and the corpus document/page mapping. IDs are unique and cover exactly
+all nonempty source pages. The completed store passed the existing-store
+validation without re-encoding. `manifest.json` reports `status: complete` and
+`completed_rows: 5039`. Retrieval evaluation remains the next step.
