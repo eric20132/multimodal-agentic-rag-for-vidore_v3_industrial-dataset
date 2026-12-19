@@ -12,5 +12,6 @@ dependencies = [
     "pymupdf>=2.2",
     "rank-bm25>=0.2.2",
     "torch>=2.15.0",
+    "torchvision>=0.29.2",
     "transformers>=5.27.1",
 ]

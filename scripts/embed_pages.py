@@ -1,4 +1,4 @@
-"""Encode all nonempty native-text pages with resumable, aligned BGE-M3 vectors."""
+"""Encode nonempty page text with resumable, aligned BGE-M3 vectors."""
 
 import argparse
 import hashlib
@@ -88,6 +88,8 @@ def main() -> None:
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--device", choices=["auto", "mps", "cpu"], default="auto")
+    parser.add_argument("--input-dir", type=Path,
+                        default=PROJECT_ROOT / "data/processed/native_text")
     parser.add_argument("--output-dir", type=Path,
                         default=PROJECT_ROOT / "data/embeddings/bge-m3/native_pages")
     args = parser.parse_args()
@@ -108,7 +110,7 @@ def main() -> None:
     tokenizer = AutoTokenizer.from_pretrained(snapshot, local_files_only=True)
     max_tokens = min(tokenizer.model_max_length,
                      json.loads((snapshot / "sentence_bert_config.json").read_text())["max_seq_length"])
-    all_pages = load_pages(PROJECT_ROOT / "data/processed/native_text")
+    all_pages = load_pages(args.input_dir)
     pages = sorted((page for page in all_pages if page["text"].strip()), key=lambda page: page["corpus_id"])
     metadata = [{"vector_row": index, "corpus_id": page["corpus_id"],
                  "doc_id": page["doc_id"], "file_name": page["file_name"],
@@ -121,6 +123,8 @@ def main() -> None:
                 "truncation": False, "batch_size": 1, "attention": "sdpa",
                 "torch_version": version("torch"), "transformers_version": version("transformers"),
                 "input_pages": len(all_pages), "empty_text_pages_excluded": len(all_pages) - len(pages)}
+    if args.input_dir.resolve() != (PROJECT_ROOT / "data/processed/native_text").resolve():
+        settings["text_source"] = str(args.input_dir.resolve().relative_to(PROJECT_ROOT))
     vectors, state = open_store(args.output_dir, metadata, settings)
     completed = state["completed_rows"]
     print(f"Store: {args.output_dir}\nProgress: {completed}/{len(pages)} | device={device}", flush=True)
