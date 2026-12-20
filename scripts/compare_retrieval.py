@@ -1,4 +1,4 @@
-"""Validate saved full-corpus Dev rankings and write a five-method comparison."""
+"""Validate saved full-corpus Dev rankings and write a retrieval comparison."""
 
 import argparse
 import hashlib
@@ -28,7 +28,13 @@ METHODS = {
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--split", type=Path, default=ROOT / "configs/industrial_english_split.json")
+    parser.add_argument("--include-evie", action="store_true")
     args = parser.parse_args()
+    if args.include_evie:
+        METHODS.update({"evie-4.5b": "EVIE-4.5B",
+                        "bge-m3-evie-rrf": "BGE-M3 chunks + EVIE RRF"})
+        if (ROOT / "data/results/bge-m3-official-markdown/dev/summary.json").exists():
+            METHODS["bge-m3-official-markdown"] = "BGE-M3 official Markdown"
     queries, judgments = load_dev_inputs(ROOT / "data/vidore_v3_industrial", args.split)
     split_hash = hashlib.sha256(args.split.read_bytes()).hexdigest()
     expected_ids = set(queries.query_id)
@@ -77,7 +83,7 @@ def main():
     paired.to_csv(output / "per_query_metrics.csv", index=False)
     lines = ["# Full-corpus development retrieval comparison", "",
              f"All {len(queries)} frozen English Dev questions search the full 27-PDF / 5,244-page collection.",
-             "Text methods index 5,039 nonempty native-text pages; visual retrieval indexes all 5,244.",
+             "Text methods index 5,039 nonempty pages (native text or official Markdown); visual retrieval indexes all 5,244.",
              "The 57 held-out Eval questions remain unused. These are development results, not a final test score.",
              f"Split SHA256: `{split_hash}`.", "",
              "| Method | Recall@5 | Recall@10 | Recall@20 | Recall@50 | MRR@10 | nDCG@10 | No hits@10 |",
@@ -90,23 +96,41 @@ def main():
               "Each question has equal weight. Wins/ties/losses compare Recall@10, not statistical significance.", "",
               "| Method A vs B | Mean recall delta (percentage points) | A wins | Ties | A loses |",
               "|---|---:|---:|---:|---:|"]
-    for a, b in [("colqwen2", "bm25"), ("colqwen2", "bge-m3-chunks-512-64"),
-                 ("bge-m3-colqwen2-rrf", "colqwen2")]:
+    pairs = [("colqwen2", "bm25"), ("colqwen2", "bge-m3-chunks-512-64"),
+             ("bge-m3-colqwen2-rrf", "colqwen2")]
+    if args.include_evie:
+        pairs += [("evie-4.5b", "colqwen2"), ("bge-m3-evie-rrf", "evie-4.5b"),
+                  ("bge-m3-evie-rrf", "bge-m3-colqwen2-rrf")]
+    for a, b in pairs:
         left = frames[a].query("k == 10").set_index("query_id")
         right = frames[b].query("k == 10").set_index("query_id")
         delta = left.recall - right.recall
         lines.append(f"| {METHODS[a]} vs {METHODS[b]} | {delta.mean() * 100:+.2f} | {(delta > 1e-12).sum()} | {(delta.abs() <= 1e-12).sum()} | {(delta < -1e-12).sum()} |")
+    if args.include_evie:
+        evie = reports["evie-4.5b"]["metrics_at_k"]["10"]
+        colqwen = reports["colqwen2"]["metrics_at_k"]["10"]
+        fused = reports["bge-m3-evie-rrf"]["metrics_at_k"]["10"]
+        lines += ["", "## EVIE development findings", "",
+                  f"EVIE Recall@10 changes from ColQwen2's {colqwen['recall']:.4f} to {evie['recall']:.4f} "
+                  f"({(evie['recall']-colqwen['recall'])*100:+.2f} percentage points). "
+                  f"nDCG@10 changes from {colqwen['ndcg']:.4f} to {evie['ndcg']:.4f}.", "",
+                  f"The unchanged equal-weight BGE-M3/EVIE fusion scores Recall@10 {fused['recall']:.4f} "
+                  f"and nDCG@10 {fused['ndcg']:.4f}. Fusion settings were fixed before this evaluation; "
+                  "no weights or candidate depths were tuned. Use the measured single-model EVIE result "
+                  "as the reference for further hybrid experiments.", ""]
     lines += ["", "## Evaluation conventions and limits", "",
               "- Page-level relevance: grade > 0 is a hit; all Dev questions are included.",
               "- nDCG uses linear relevance gains, log2(rank + 1) discount, and zero gain for unjudged pages.",
               "- Recall is the fraction of all relevant pages retrieved per question, averaged across questions.",
-              "- RRF combines the top 50 chunked BGE-M3 pages and top 50 ColQwen2 pages, with equal weights and constant 60. This fixed setting is not tuned here.",
+              "- RRF combines the top 50 chunked BGE-M3 pages and top 50 visual pages (ColQwen2 or EVIE), with equal weights and constant 60. This fixed setting is not tuned here.",
               "- All saved rankings and query metrics were recomputed against qrels and checked against their summaries.",
               "- Visual MaxSim scoring is batched offline. Its timing and cached ranking lookup are not comparable to end-to-end online latency.",
               "- The comparison measures retrieval only, not LLM answer quality or hallucination rates.", "",
               "## Reproduce", "", "```bash",
               f"uv run python scripts/benchmark_visual.py --split {args.split}",
-              f"uv run python scripts/compare_retrieval.py --split {args.split}", "```", "",
+              *(["uv run modal run scripts/modal_evie_pilot.py --dev-queries",
+                 "uv run python scripts/benchmark_evie.py"] if args.include_evie else []),
+              f"uv run python scripts/compare_retrieval.py --split {args.split}" + (" --include-evie" if args.include_evie else ""), "```", "",
               "Detailed results: `data/results/comparison/dev/summary.csv` and `per_query_metrics.csv`.",
               "Each method also retains its own `summary.json`, `rankings.jsonl`, and per-query metrics under `data/results/<method>/dev/`.", ""]
     report_path = ROOT / "docs/retrieval-comparison.md"
