@@ -1,6 +1,7 @@
 """Shared ColQwen2 encoding, exact late interaction, and rank fusion utilities."""
 
 import json
+import math
 from pathlib import Path
 
 import numpy as np
@@ -102,14 +103,24 @@ def maxsim_batch(query_tensor: torch.Tensor, page: np.ndarray) -> np.ndarray:
 
 
 def reciprocal_rank_fusion(rankings: list[list[int]], top_k: int = 50,
-                           smoothing: int = 60) -> list[tuple[int, float]]:
-    """Equal-weight RRF; each page contributes at most once per input list."""
+                           smoothing: int = 60,
+                           weights: list[float] | None = None) -> list[tuple[int, float]]:
+    """Weighted RRF; omitted weights preserve the existing equal-weight behavior."""
     if smoothing < 0 or top_k < 1:
         raise ValueError("Invalid RRF settings")
+    if not rankings and weights is None:
+        return []
+    if weights is None:
+        weights = [1.0] * len(rankings)
+    if (len(weights) != len(rankings) or any(not math.isfinite(w) or w < 0 for w in weights)
+            or not any(w > 0 for w in weights)):
+        raise ValueError("RRF weights must match the lists, be finite and nonnegative, and include a positive weight")
     scores = {}
-    for ranking in rankings:
+    for ranking, weight in zip(rankings, weights, strict=True):
         if len(ranking) != len(set(ranking)):
             raise ValueError("RRF input contains duplicate pages")
+        if weight == 0:
+            continue
         for rank, corpus_id in enumerate(ranking, 1):
-            scores[corpus_id] = scores.get(corpus_id, 0.0) + 1 / (smoothing + rank)
+            scores[corpus_id] = scores.get(corpus_id, 0.0) + weight / (smoothing + rank)
     return sorted(scores.items(), key=lambda item: (-item[1], item[0]))[:top_k]

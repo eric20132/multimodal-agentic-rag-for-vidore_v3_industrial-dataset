@@ -35,6 +35,33 @@ class VisualRetrievalTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "duplicate"):
             reciprocal_rank_fusion([[1, 1]])
 
+    def test_zero_weight_excludes_that_branch_and_preserves_visual_order(self):
+        result = reciprocal_rank_fusion([[99, 98, 10], [20, 10]], weights=[0, 1])
+        self.assertEqual([cid for cid, _ in result], [20, 10])
+        self.assertAlmostEqual(result[0][1], 1 / 61)
+        self.assertAlmostEqual(result[1][1], 1 / 62)
+
+    def test_weighted_rrf_scores_and_rank_preference(self):
+        result = reciprocal_rank_fusion([[10, 20], [20, 10]], weights=[0.1, 1])
+        self.assertEqual([cid for cid, _ in result], [20, 10])
+        self.assertAlmostEqual(result[0][1], 0.1 / 62 + 1 / 61)
+        self.assertAlmostEqual(result[1][1], 0.1 / 61 + 1 / 62)
+        opposite = reciprocal_rank_fusion([[10, 20], [20, 10]], weights=[1, 0.1])
+        self.assertEqual([cid for cid, _ in opposite], [10, 20])
+
+    def test_explicit_equal_weights_preserve_existing_default(self):
+        rankings = [[10, 20, 40], [20, 30, 10]]
+        self.assertEqual(reciprocal_rank_fusion(rankings),
+                         reciprocal_rank_fusion(rankings, weights=[1, 1]))
+        self.assertEqual(reciprocal_rank_fusion([]), [])
+        self.assertEqual([cid for cid, _ in reciprocal_rank_fusion([[30], [10]], weights=[1, 1])], [10, 30])
+
+    def test_invalid_rrf_weights_are_rejected(self):
+        for weights in [[1], [1, 1, 1], [-0.1, 1], [float("nan"), 1],
+                        [1, float("inf")], [0, 0]]:
+            with self.subTest(weights=weights), self.assertRaisesRegex(ValueError, "weights"):
+                reciprocal_rank_fusion([[10], [20]], weights=weights)
+
 
 if __name__ == "__main__":
     unittest.main()

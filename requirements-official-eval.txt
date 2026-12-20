@@ -1,0 +1,4 @@
+# Isolated CPU-only official evaluator environment; do not install into the model environment.
+pytrec-eval-terrier==0.5.11
+numpy==2.5.5
+scipy==1.18.1

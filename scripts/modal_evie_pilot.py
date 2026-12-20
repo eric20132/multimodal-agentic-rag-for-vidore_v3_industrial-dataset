@@ -220,9 +220,17 @@ class EvieEncoder:
 
 
 @app.local_entrypoint()
-def main(pages: int = 3, all: bool = False, dev_queries: bool = False):
-    if all and dev_queries:
-        raise ValueError("Choose either --all or --dev-queries")
+def main(pages: int = 3, all: bool = False, dev_queries: bool = False, official_english_queries: bool = False):
+    if sum([all, dev_queries, official_english_queries]) > 1:
+        raise ValueError("Choose only one encoding mode")
+    if official_english_queries:
+        try:
+            from scripts.official_benchmark import encode_queries
+        except ModuleNotFoundError:
+            from official_benchmark import encode_queries
+        encoder = EvieEncoder()
+        encode_queries(prepare_model_cache.remote, encoder.encode_queries.remote_gen)
+        return
     if dev_queries:
         try:
             from scripts.benchmark_evie import encode_dev_queries

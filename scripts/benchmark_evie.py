@@ -126,14 +126,21 @@ def load_index():
     return records, inputs
 
 
-def score_corpus(queries, records, device):
+def score_corpus(queries, records, device, *, index_dir=None, query_dir=None, results_dir=None, query_ids=None):
     """Float32 exact MaxSim; pad queries only, never document vectors."""
-    RESULTS.mkdir(parents=True, exist_ok=True)
-    settings = {"page_index_sha256": digest((INDEX / "pages.jsonl").read_bytes()),
-                "query_manifest_sha256": digest((QUERY_DIR / "manifest.json").read_bytes()),
+    index_dir = INDEX if index_dir is None else index_dir
+    query_dir = QUERY_DIR if query_dir is None else query_dir
+    results_dir = RESULTS if results_dir is None else results_dir
+    results_dir.mkdir(parents=True, exist_ok=True)
+    settings = {"page_index_sha256": digest((index_dir / "pages.jsonl").read_bytes()),
+                "query_manifest_sha256": digest((query_dir / "manifest.json").read_bytes()),
                 "shape": [len(queries), len(records)], "device": device,
                 "arithmetic": "float32 exact MaxSim; query padding only"}
-    state_path, score_path = RESULTS / "scoring_state.json", RESULTS / "scores.npy"
+    if query_ids is not None:
+        if len(query_ids) != len(queries) or len(set(query_ids)) != len(query_ids):
+            raise ValueError("Query IDs do not match scoring rows")
+        settings["query_ids"] = list(query_ids)
+    state_path, score_path = results_dir / "scoring_state.json", results_dir / "scores.npy"
     if state_path.exists():
         state = json.loads(state_path.read_text())
         if state["settings"] != settings:
@@ -153,7 +160,7 @@ def score_corpus(queries, records, device):
     started, previous_seconds = perf_counter(), state["score_seconds"]
     for col in range(state["completed_pages"], len(records)):
         record = records[col]
-        raw = (INDEX / "pages" / f"{record['page']['corpus_id']}.npy").read_bytes()
+        raw = (index_dir / "pages" / f"{record['page']['corpus_id']}.npy").read_bytes()
         array = read_array(raw)
         if digest(raw) != record["vector_sha256"] or list(array.shape) != record["shape"]:
             raise ValueError("Saved page vector checksum or shape mismatch")
