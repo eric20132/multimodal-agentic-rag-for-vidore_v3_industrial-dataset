@@ -36,7 +36,7 @@ image = (modal.Image.from_registry("nvidia/cuda:12.8.1-devel-ubuntu24.04", add_p
     .env({"PYTHONPATH": "/opt/evie/colpali:/root", "TOKENIZERS_PARALLELISM": "false"})
     .add_local_file(source / "evie_pilot.py", "/root/evie_pilot.py")
     .add_local_file(source / "rerank_evie.py", "/root/rerank_evie.py")
-    .add_local_file(source / "l40s_retrieval.py", "/root/l40s_retrieval.py")
+    .add_local_file(source / "resident_retrieval.py", "/root/resident_retrieval.py")
     .add_local_file(source / "glimmer_runtime.py", "/root/glimmer_runtime.py"))
 
 # CPU prep does not build/load the CUDA runtime and never allocates a GPU.
@@ -108,7 +108,7 @@ class Pipeline:
 
     @modal.method()
     def prepare(self):
-        from l40s_retrieval import ResidentRetriever
+        from resident_retrieval import ResidentRetriever
         if self.engine is None:
             self.engine = ResidentRetriever("/index/" + self.fingerprint, expected_gpu="A100")
         return {"index_pages": len(self.engine.records), "index_load_seconds": self.engine.index_load_seconds,

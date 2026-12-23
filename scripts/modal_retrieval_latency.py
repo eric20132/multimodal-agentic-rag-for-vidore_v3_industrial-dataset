@@ -23,7 +23,7 @@ image = (modal.Image.debian_slim(python_version="3.12").apt_install("git")
     .add_local_file(source / "evie_pilot.py", "/root/evie_pilot.py")
     .add_local_file(source / "rerank_evie.py", "/root/rerank_evie.py")
     .add_local_file(source / "glimmer_runtime.py", "/root/glimmer_runtime.py")
-    .add_local_file(source / "l40s_retrieval.py", "/root/l40s_retrieval.py"))
+    .add_local_file(source / "resident_retrieval.py", "/root/resident_retrieval.py"))
 
 
 @app.cls(image=image, gpu="L40S", cpu=4, memory=65536,
@@ -35,7 +35,7 @@ class Retrieval:
 
     @modal.enter()
     def load(self):
-        from l40s_retrieval import ResidentRetriever
+        from resident_retrieval import ResidentRetriever
         self.engine = ResidentRetriever("/index/" + self.fingerprint)
 
     @modal.method()

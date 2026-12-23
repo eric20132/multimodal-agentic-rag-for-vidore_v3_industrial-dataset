@@ -5,7 +5,7 @@ import unittest
 import numpy as np
 import torch
 
-from scripts.l40s_retrieval import pack_pages, score_packed
+from scripts.resident_retrieval import pack_pages, score_packed
 
 
 class PackedSearchTests(unittest.TestCase):

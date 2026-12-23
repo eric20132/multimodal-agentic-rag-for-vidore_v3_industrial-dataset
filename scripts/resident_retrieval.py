@@ -1,4 +1,4 @@
-"""Resident EVIE + Qwen8B retrieval implementation for a single L40S worker."""
+"""Resident EVIE + Qwen8B retrieval for a single NVIDIA CUDA worker."""
 
 import hashlib
 import importlib.util
