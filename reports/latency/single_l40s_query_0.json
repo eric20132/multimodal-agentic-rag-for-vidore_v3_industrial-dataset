@@ -1,0 +1,50 @@
+{
+  "scope": "One Dev question, three warm recomputed trials; no generation; no P95 or concurrency claim",
+  "trials": [
+    {
+      "query_id": 0,
+      "indexed_pages": 5244,
+      "encoding_seconds": 0.08935222500008422,
+      "search_seconds": 2.4910419479999746,
+      "render_seconds": 0.2387634589999834,
+      "rerank_seconds": 4.231051562999937,
+      "total_seconds": 7.050268089000156,
+      "client_wall_seconds": 7.174920374993235,
+      "gpu": "NVIDIA L40S",
+      "gpu_count": 1,
+      "peak_cuda_allocated_gib": 23.97231912612915,
+      "index_placement": "host RAM FP16; 16-page padded batches transferred to GPU for FP32 MaxSim",
+      "precision": "EVIE FP16, MaxSim FP32 without TF32, reranker BF16"
+    },
+    {
+      "query_id": 0,
+      "indexed_pages": 5244,
+      "encoding_seconds": 0.08955712400006632,
+      "search_seconds": 2.266295813999932,
+      "render_seconds": 0.24318876999996064,
+      "rerank_seconds": 4.24904496399995,
+      "total_seconds": 6.848154554000075,
+      "client_wall_seconds": 7.000005374662578,
+      "gpu": "NVIDIA L40S",
+      "gpu_count": 1,
+      "peak_cuda_allocated_gib": 23.97231912612915,
+      "index_placement": "host RAM FP16; 16-page padded batches transferred to GPU for FP32 MaxSim",
+      "precision": "EVIE FP16, MaxSim FP32 without TF32, reranker BF16"
+    },
+    {
+      "query_id": 0,
+      "indexed_pages": 5244,
+      "encoding_seconds": 0.08914710900012324,
+      "search_seconds": 2.1246148790000916,
+      "render_seconds": 0.24300092099997528,
+      "rerank_seconds": 4.4105634309999004,
+      "total_seconds": 6.86738042900015,
+      "client_wall_seconds": 6.972207249607891,
+      "gpu": "NVIDIA L40S",
+      "gpu_count": 1,
+      "peak_cuda_allocated_gib": 23.97231912612915,
+      "index_placement": "host RAM FP16; 16-page padded batches transferred to GPU for FP32 MaxSim",
+      "precision": "EVIE FP16, MaxSim FP32 without TF32, reranker BF16"
+    }
+  ]
+}

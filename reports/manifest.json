@@ -1,0 +1,14 @@
+{
+  "scope": "v0.1 ranking/metric artifacts only; dataset content is downloaded separately",
+  "files": {
+    "dev/comparison.csv": "95dbd8f684c70c01a52eb6a6766ebda9bfb793009800e781f22bafbba8c3a55d",
+    "latency/single_l40s_query_0.json": "f4b0829514a5841e6e8aefbeaf58b0617fb20b27d92004bba09d80f9b31eabef",
+    "official/comparison.csv": "c5d901888cafb4fd2c9968297caf7a35a21edeef62b096a7d6d303963c492f23",
+    "official/corpus_ids.json": "c4de4ce0e7557f35365efcad6179fe0006cc66d263b9e505217e3a4f542b1f7e",
+    "official/frozen_protocol.json": "79947fc9ca578cc458f8211a440364ad68b8a2262ad793d068988eba0adf40f3",
+    "official/official_results.json": "be2163ccad7bac8888f9b78db941e3e7496cfef7914c49046d29689582933175",
+    "official/rankings/evie-4.5b.jsonl": "e541e82bba255a8414af2f44529f39b22ec6ff889af21c6812a645cce763613f",
+    "official/rankings/evie-qwen3-vl-reranker-8b.jsonl": "785cb9bc7d91e83bd4223a57ceb6c06aee4d8e96883fe0ca575fbc3c715067e3",
+    "replay_settings.json": "fa29b46db136bf9f676da8d3c6d6a4affa94bb50d15cb0105785663421b38b39"
+  }
+}

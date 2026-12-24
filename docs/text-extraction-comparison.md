@@ -48,7 +48,7 @@ The query's original content_type tag defines these two disjoint groups; a quest
 ```bash
 uv run python scripts/prepare_official_markdown.py
 uv run python scripts/embed_pages.py --device mps --input-dir data/processed/official_markdown --output-dir data/embeddings/bge-m3/official_markdown_pages
-uv run python scripts/benchmark_text_source.py --split .vscode/configs/industrial_english_split.json
+uv run python scripts/benchmark_text_source.py --split configs/industrial_english_split.json
 ```
 
 Results: `data/results/bge-m3-official-markdown/dev/` contains summaries, full top-50 rankings,

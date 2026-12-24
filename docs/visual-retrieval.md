@@ -49,7 +49,7 @@ uv run python scripts/benchmark_visual.py
 ```
 
 If the frozen split manifest has been relocated, pass its path explicitly, for example
-`--split .vscode/configs/industrial_english_split.json`. Its contents must match
+`--split configs/industrial_english_split.json`. Its contents must match
 the text baseline's saved split fingerprint.
 
 The evaluator requires the complete visual page index before reporting benchmark
@@ -188,8 +188,8 @@ Thirty query/page scores spanning the corpus matched NumPy MaxSim within
 1.91e-6 absolute error. The 57 Eval questions remain unused.
 
 ```bash
-uv run python scripts/benchmark_visual.py --split .vscode/configs/industrial_english_split.json
-uv run python scripts/compare_retrieval.py --split .vscode/configs/industrial_english_split.json
+uv run python scripts/benchmark_visual.py --split configs/industrial_english_split.json
+uv run python scripts/compare_retrieval.py --split configs/industrial_english_split.json
 ```
 
 The first command reuses completed query embeddings and score checkpoints.

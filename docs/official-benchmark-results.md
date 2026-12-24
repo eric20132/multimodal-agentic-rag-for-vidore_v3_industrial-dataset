@@ -44,8 +44,8 @@
 
 ## 可追溯檔案
 
-- 原始完整指標：`data/results/official-industrial-english/official_results.json`
-- 指標表：`data/results/official-industrial-english/comparison.csv`
-- 固定評估設定：`data/results/official-industrial-english/frozen_protocol.json`
+- 公開完整指標：[official_results.json](../reports/official/official_results.json)
+- 指標表：[comparison.csv](../reports/official/comparison.csv)
+- 固定評估設定：[frozen_protocol.json](../reports/official/frozen_protocol.json)
 - 官方 evaluator commit：`a70f23af8bb3b33efe8a4a6c6c15a6e2d978035e`
-- 本機重新計分：`uv run python scripts/official_benchmark.py evaluate`，不呼叫 Modal GPU。
+- 新 checkout 重新計分：[CPU replay 步驟](reproduce.md)，不呼叫 Modal GPU。

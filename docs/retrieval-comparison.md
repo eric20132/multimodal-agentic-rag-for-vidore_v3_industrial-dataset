@@ -1,4 +1,6 @@
-# Full-corpus development retrieval comparison
+# Historical development retrieval comparison
+
+> Development-stage snapshot. The original 57-question holdout was subsequently evaluated with a frozen method. See [the final 283-question results](official-benchmark-results.md). The statement below about unused Eval questions describes this earlier stage.
 
 All 226 frozen English Dev questions search the full 27-PDF / 5,244-page collection.
 Text methods index 5,039 nonempty pages (native text or official Markdown); visual retrieval indexes all 5,244.
@@ -74,12 +76,12 @@ Reranking can improve order within the candidate head. Recall@20 and Recall@50 r
 ## Reproduce
 
 ```bash
-uv run python scripts/benchmark_visual.py --split .vscode/configs/industrial_english_split.json
+uv run python scripts/benchmark_visual.py --split configs/industrial_english_split.json
 uv run modal run scripts/modal_evie_pilot.py --dev-queries
 uv run python scripts/benchmark_evie.py
 uv run modal run scripts/modal_rerank_pilot.py --all-dev
 uv run modal run scripts/modal_rerank_pilot.py --model-size 8b --all-dev
-uv run python scripts/compare_retrieval.py --split .vscode/configs/industrial_english_split.json --include-rerankers
+uv run python scripts/compare_retrieval.py --split configs/industrial_english_split.json --include-rerankers
 ```
 
 Detailed results: `data/results/comparison/dev/summary.csv` and `per_query_metrics.csv`.

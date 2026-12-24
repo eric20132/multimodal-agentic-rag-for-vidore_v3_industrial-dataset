@@ -83,7 +83,11 @@ Thus the existing nDCG@10 formula agrees with this official evaluator to
 floating-point precision. A two-query integration test also checks graded
 linear gains and the inclusion of a query with no retrieved relevant page.
 
-Results are written under `data/results/official-industrial-english/`:
+Public metrics, rankings and provenance are included under
+[`reports/official/`](../reports/official/). Run the lightweight replay described
+in [reproduce.md](reproduce.md) to recompute them on a new checkout.
+
+Full local inference results are written under `data/results/official-industrial-english/`:
 
 - `frozen_protocol.json`: frozen method and source provenance.
 - `dev_metric_audit/`: actual 226-query upstream metric audit.

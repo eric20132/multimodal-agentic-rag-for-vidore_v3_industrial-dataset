@@ -66,7 +66,7 @@ class ResidentRetriever:
             return a
         packed_meta = self.root / "packed-v1/manifest.json"
         if packed_meta.exists():
-            from glimmer_runtime import load_packed_pages
+            from packed_index import load_packed_pages
             for arrays in load_packed_pages(self.root, self.records, state["input_sha256"]):
                 self.packed.append(pack_pages(arrays))
             print(f"Packed index ready: {len(self.records)} pages in {perf_counter() - started:.1f}s", flush=True)

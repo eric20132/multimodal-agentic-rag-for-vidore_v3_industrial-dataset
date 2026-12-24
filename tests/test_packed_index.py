@@ -1,27 +1,12 @@
+"""Packed index boundaries and corruption detection."""
 import json
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import patch, MagicMock
-
 import numpy as np
-
-from scripts.glimmer_runtime import digest_file, load_packed_pages, GlimmerServer
-
+from scripts.packed_index import digest_file, load_packed_pages
 
 class PackedIndexTests(unittest.TestCase):
-    def test_measured_request_does_not_reuse_warmup_prompt_cache(self):
-        response = MagicMock()
-        response.__enter__.return_value = [
-            b'data: {"choices":[{"delta":{"content":"{}"},"finish_reason":"stop"}]}\n',
-            b'data: [DONE]\n']
-        server = object.__new__(GlimmerServer)
-        with patch("urllib.request.urlopen", return_value=response) as call:
-            events = list(server.stream("question", [], "prompt"))
-        body = json.loads(call.call_args.args[0].data)
-        self.assertIs(body["cache_prompt"], False)
-        self.assertTrue(events[-1]["complete"])
-
     def test_packing_preserves_page_boundaries_and_rejects_corruption(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
@@ -45,7 +30,6 @@ class PackedIndexTests(unittest.TestCase):
             (directory / "manifest.json").write_text(json.dumps(metadata))
             with self.assertRaisesRegex(ValueError, "checksum"):
                 list(load_packed_pages(root, records, "input"))
-
 
 if __name__ == "__main__":
     unittest.main()

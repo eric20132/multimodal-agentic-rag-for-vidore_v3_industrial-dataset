@@ -113,7 +113,7 @@ Run exact full-corpus MaxSim and the fixed fusion comparison locally:
 
 ```bash
 uv run python scripts/benchmark_evie.py
-uv run python scripts/compare_retrieval.py --split .vscode/configs/industrial_english_split.json --include-evie
+uv run python scripts/compare_retrieval.py --split configs/industrial_english_split.json --include-evie
 ```
 
 `benchmark_evie.py` uses float32 dot products and exact MaxSim, padding query

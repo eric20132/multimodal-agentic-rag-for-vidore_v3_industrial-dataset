@@ -128,4 +128,5 @@ uv run modal run scripts/modal_retrieval_latency.py --query-id 0 --trials 3
 Raw summary:
 `data/results/query-latency/single-l40s/query_0/20261221T042218327777Z/summary.json`
 
-Modal run: https://modal.com/apps/eric20132/main/ap-ppjsEoMaEqPkv0L9Pu7yR5
+The three warm trial measurements are included in
+[`reports/latency/single_l40s_query_0.json`](../reports/latency/single_l40s_query_0.json).

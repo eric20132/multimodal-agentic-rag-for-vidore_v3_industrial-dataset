@@ -22,7 +22,7 @@ image = (modal.Image.debian_slim(python_version="3.12").apt_install("git")
     .env({"PYTHONPATH": "/opt/evie/colpali:/root", "TOKENIZERS_PARALLELISM": "false"})
     .add_local_file(source / "evie_pilot.py", "/root/evie_pilot.py")
     .add_local_file(source / "rerank_evie.py", "/root/rerank_evie.py")
-    .add_local_file(source / "glimmer_runtime.py", "/root/glimmer_runtime.py")
+    .add_local_file(source / "packed_index.py", "/root/packed_index.py")
     .add_local_file(source / "resident_retrieval.py", "/root/resident_retrieval.py"))
 
 
