@@ -1,14 +1,15 @@
-# Multimodal Document Retrieval Benchmark
+# Multimodal Retrieval Benchmark — ViDoRe v3 Industrial
 
-**v0.1: a reproducible retrieval benchmark on ViDoRe v3 Industrial.** Compare
-native PDF text, text embeddings, page-image embeddings, rank fusion, and visual
-reranking using the same page-level relevance judgments.
+**`multimodal-retrieval-benchmark`** compares text and visual document retrieval
+on ViDoRe v3 Industrial. The v0.1 benchmark evaluates native PDF text, text
+embeddings, page-image embeddings, rank fusion, and visual reranking using the
+same page-level relevance judgments.
 
 The strongest tested pipeline is **EVIE-4.5B → top-20 Qwen3-VL-Reranker-8B**.
 On all 283 English questions, it improves official nDCG@10 from **0.6130 to
-0.6346**. This repository reports measured tradeoffs and unsuccessful experiments,
-not a production service or a state-of-the-art claim. The repository name reflects
-the broader roadmap; agentic retrieval and answer generation are outside v0.1.
+0.6346**. This repository reports measured tradeoffs and unsuccessful experiments.
+v0.1 focuses on reproducible retrieval evaluation; agentic retrieval and answer
+generation are future work.
 
 ## Results
 
