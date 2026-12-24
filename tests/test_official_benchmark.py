@@ -80,7 +80,7 @@ class OfficialBenchmarkTests(unittest.TestCase):
             split["eval_query_ids"][0] = 0
             (root / "configs/industrial_english_split.json").write_text(json.dumps(split))
             with patch.object(bench, "ROOT", root), patch.object(bench.pd, "read_parquet", return_value=queries):
-            with self.assertRaisesRegex(ValueError, r"226\+57"):
+                with self.assertRaisesRegex(ValueError, r"226\+57"):
                     bench.english_inputs(False)
 
     def test_protocol_freezes_before_heldout_labels_and_rejects_changed_selected_results(self):
