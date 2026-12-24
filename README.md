@@ -155,7 +155,19 @@ need separate evaluation. Dataset files, weights, embeddings, credentials,
 IDE settings and exploratory generation/API scripts are excluded from the v0.1
 tree. See [release scope](docs/release-scope.md) and [artifact notes](reports/README.md).
 
-Dataset, model and evaluator rights remain with their respective authors;
-see [third-party references](THIRD_PARTY.md). No model weights or dataset pages
-are redistributed here. This repository does not yet declare a license for its
-own code; public visibility alone is not an open-source license.
+## License and attribution
+
+Original project code and project-authored documentation are provided under the
+[MIT License](LICENSE). Third-party datasets, software and model weights retain
+their own licenses; MIT does not relicense them.
+
+This benchmark uses **ViDoRe v3 Industrial**, credited to the ViDoRe creators
+and contributors. Its generated annotations, queries, qrels and related metadata
+are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Original PDFs and parsed Markdown retain their publishers' terms, recorded in
+the dataset's `documents_metadata["license"]` field.
+
+See [dataset attribution and processing notes](DATASET_ATTRIBUTION.md),
+[paper and dataset citations](CITATIONS.bib), and
+[third-party references](THIRD_PARTY.md). No model weights or dataset pages are
+redistributed here, and this independent project does not imply upstream endorsement.

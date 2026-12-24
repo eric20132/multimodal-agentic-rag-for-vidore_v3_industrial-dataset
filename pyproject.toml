@@ -3,6 +3,8 @@ name = "multimodal-agentic-rag"
 version = "0.1.1"
 description = "Reproducible text and visual retrieval benchmarks for ViDoRe v3 Industrial documents"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = [
     "huggingface-hub>=2.7.0",
